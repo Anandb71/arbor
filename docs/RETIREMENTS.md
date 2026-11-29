@@ -161,7 +161,7 @@ it too. The check runs on the runner and sends nothing anywhere.
 
 - **Python only.** `.py` files and Python scripts. TypeScript and JavaScript are coming.
 - **Providers:** OpenAI, Anthropic, the Gemini API and Gemini on Google Cloud (Vertex AI):
-  308 entries (297 model IDs; 11 listed by both the Gemini API and Vertex; aliases
+  319 entries (306 model IDs; 13 listed by both the Gemini API and Vertex; aliases
   included) from their deprecation pages, with the aliases and changelog entries those
   pages leave out, such as the four OpenAI aliases above.
 - **Direct SDK calls only.** It reads the `openai`, `anthropic`, `google-genai` and
@@ -191,12 +191,16 @@ it too. The check runs on the runner and sends nothing anywhere.
 
 The model IDs, dates and replacements come from the providers' own deprecation pages,
 and every one was checked against a saved copy of the page. Each report prints the day
-each provider's pages were read (in the bundled data: 28 October 2026 for every
-provider, when every page was read and checked again), and the data date in `--json`
-is the oldest of them. Between 23 and 26 October, OpenAI's page started listing bare
-IDs and dated snapshots together in its rows, which added 15 IDs: seven bare IDs, among
-them `gpt-5` and `o3` (11 December 2026), and eight dated snapshots, such as
-`gpt-5.1-2025-11-13` (1 April 2027). The argument rules come from the
+each provider's pages were read (in the bundled data: 29 November 2026 for every
+provider, when every deprecation page was read again and every entry compared with
+it), and the data date in `--json` is the oldest of them. Between 23 and 26 October,
+OpenAI's page started listing bare IDs and dated snapshots together in its rows, which
+added 15 IDs: seven bare IDs, among them `gpt-5` and `o3` (11 December 2026), and eight
+dated snapshots, such as `gpt-5.1-2025-11-13` (1 April 2027). By 29 November OpenAI
+listed the GPT-6 models for the 11 December shutdown (`gpt-5` and `o3` → `gpt-6.1-sol`,
+`gpt-5-mini` → `gpt-6.1-terra`, `gpt-5-nano` → `gpt-6-luna`), Anthropic had scheduled
+Claude Opus 4.5 for 22 January 2027, and Google routes `gemini-2.5-pro` and
+`gemini-2.5-flash` to newer models from 1 December 2026. The argument rules come from the
 providers' migration guides and API references. A rule marked `live` in the JSON was confirmed with real API calls on
 18 October 2026; the label is shown only for the models those calls used and only on
 Chat Completions, the one API they called. [Live checks, 18 October 2026](LIVE_CHECKS_2026-10-18.md)

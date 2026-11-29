@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **`arbor retirements` named last month's replacements:** the bundled data was read on 28 October 2026, and by 29 November the providers' deprecation pages had moved on. Every entry was compared with the pages read on 29 November 2026 and the data regenerated: OpenAI's 11 December shutdown now names `gpt-6.1-sol` (`gpt-5`, `gpt-5-pro`, `o3`, `o3-pro` and their snapshots), `gpt-6.1-terra` (`gpt-5-mini`) and `gpt-6-luna` (`gpt-5-nano`) instead of GPT-5.6; the 1 December image models name `gpt-image-2.6-sunburst` or `gpt-image-2.6-flare`; `gpt-5.5-cyber-preview` (1 February 2027), `gpt-image-2` and `gpt-image-2-2026-04-21` (10 February 2027) are new. Claude Opus 4.5 (`claude-opus-4-5-20251101` and `claude-opus-4-5`) retires on 22 January 2027 → `claude-opus-5-5`, and `claude-sonnet-4-5` is now a confirmed part of the 30 November 2026 retirement. Google routes `gemini-2.5-pro` to `gemini-3.8-flash` and `gemini-2.5-flash` to `gemini-3.5-flash-lite` from 1 December 2026; the Gemini TTS previews move to 18 December 2026, and on Vertex `gemini-3.6-flash` and `gemini-3.7-flash` now retire on 28 January 2027 → `gemini-4-hydrogen`. 41 entries changed, 11 added: 319 entries (306 model IDs).
+
 ## [3.1.1] - 2026-10-30
 
 A fix release: retirement data read again on 28 October 2026, `npx` on npm 12, and the home folder no longer taken as the project. See [docs/RELEASE_NOTES_v3.1.1.md](docs/RELEASE_NOTES_v3.1.1.md).

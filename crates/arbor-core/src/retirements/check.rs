@@ -3826,20 +3826,21 @@ def run(question):
             found[0].clone()
         };
         for (model, replacement, text) in [
-            ("gpt-5-2025-08-07", "gpt-5.6-sol", None),
-            ("gpt-5", "gpt-5.6-sol", None),
-            ("o3", "gpt-5.6-sol", None),
-            ("gpt-5-mini", "gpt-5.6-terra", None),
-            ("gpt-5-nano", "gpt-5.6-luna", None),
+            // OpenAI's 11 Dec rows as read on 29 Nov 2026 (GPT-5.6 on 28 Oct).
+            ("gpt-5-2025-08-07", "gpt-6.1-sol", None),
+            ("gpt-5", "gpt-6.1-sol", None),
+            ("o3", "gpt-6.1-sol", None),
+            ("gpt-5-mini", "gpt-6.1-terra", None),
+            ("gpt-5-nano", "gpt-6-luna", None),
             (
                 "gpt-5-pro",
-                "gpt-5.6-sol",
-                Some("gpt-5.6-sol (reasoning.mode: pro)"),
+                "gpt-6.1-sol",
+                Some("gpt-6.1-sol (reasoning.mode: pro) in the Responses API"),
             ),
             (
                 "o3-pro",
-                "gpt-5.6-sol",
-                Some("gpt-5.6-sol (reasoning.mode: pro)"),
+                "gpt-6.1-sol",
+                Some("gpt-6.1-sol (reasoning.mode: pro) in the Responses API"),
             ),
         ] {
             let finding = at(model);
@@ -3872,11 +3873,11 @@ def run(question):
             );
         }
         // o1-preview (shut down 28 Jul 2025) lists o3, which now has a date
-        // too, so the chain goes on to gpt-5.6-sol.
+        // too, so the chain goes on to gpt-6.1-sol.
         let preview = at("o1-preview");
         assert_eq!(preview.status, State::Retired);
         assert_eq!(preview.replacement.as_deref(), Some("o3"));
-        assert_eq!(preview.live_replacement.as_deref(), Some("gpt-5.6-sol"));
+        assert_eq!(preview.live_replacement.as_deref(), Some("gpt-6.1-sol"));
         assert_eq!(preview.replacement_chain[0].model, "o3");
         assert_eq!(preview.replacement_chain[0].status, Some(State::Retiring));
         assert_eq!(report.findings.len(), 8, "{:#?}", report.findings);
@@ -4181,18 +4182,18 @@ def run():
         assert_eq!(report.findings[0].fix, FixKind::Manual);
 
         // Each provider's pages carry their own date; as_of is the oldest.
-        // The 28 Oct 2026 refresh read every provider's pages that day.
+        // The 29 Nov 2026 refresh read every provider's deprecation pages that day.
         let dates: Vec<(&str, String)> = report
             .data
             .providers
             .iter()
             .map(|p| (p.provider.as_str(), p.as_of.iso()))
             .collect();
-        assert_eq!(dates[0], ("OpenAI", "2026-10-28".to_string()));
-        assert_eq!(dates[1], ("Anthropic", "2026-10-28".to_string()));
+        assert_eq!(dates[0], ("OpenAI", "2026-11-29".to_string()));
+        assert_eq!(dates[1], ("Anthropic", "2026-11-29".to_string()));
         let oldest = report.data.providers.iter().map(|p| p.as_of).min().unwrap();
         assert_eq!(report.data.as_of, oldest);
-        assert_eq!(report.data.as_of.iso(), "2026-10-28");
+        assert_eq!(report.data.as_of.iso(), "2026-11-29");
 
         let json = serde_json::to_value(&report).unwrap();
         assert_eq!(json["version"], 1);
