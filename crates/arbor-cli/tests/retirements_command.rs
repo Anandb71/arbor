@@ -260,14 +260,14 @@ fn json_lists_retired_and_retiring_calls_from_a_fixed_date() {
         .starts_with("https://developers.openai.com/"));
 
     // Provenance travels with every report: one date per provider, and the
-    // oldest as the data date. The 28 Oct 2026 refresh read every provider's
-    // pages that day.
-    assert_eq!(report["data"]["as_of"], "2026-10-28");
+    // oldest as the data date. The 29 Nov 2026 refresh read every provider's
+    // deprecation pages that day.
+    assert_eq!(report["data"]["as_of"], "2026-11-29");
     let providers = report["data"]["providers"].as_array().unwrap();
     assert_eq!(providers[0]["provider"], "OpenAI");
-    assert_eq!(providers[0]["as_of"], "2026-10-28");
+    assert_eq!(providers[0]["as_of"], "2026-11-29");
     assert_eq!(providers[1]["provider"], "Anthropic");
-    assert_eq!(providers[1]["as_of"], "2026-10-28");
+    assert_eq!(providers[1]["as_of"], "2026-11-29");
     let oldest = providers
         .iter()
         .map(|p| p["as_of"].as_str().unwrap())
@@ -659,7 +659,8 @@ fn bare_gpt_5_and_o3_are_listed_for_11_december() {
         assert_eq!(f["status"], "retiring", "{model}");
         assert_eq!(f["date"], "2026-12-11", "{model}");
         assert_eq!(f["days_left"], 44, "{model}");
-        assert_eq!(f["replacement"], "gpt-5.6-sol", "{model}");
+        // OpenAI's page named gpt-5.6-sol on 28 Oct and gpt-6.1-sol on 29 Nov.
+        assert_eq!(f["replacement"], "gpt-6.1-sol", "{model}");
         assert_eq!(f["fix"], "manual", "{model}");
         assert_eq!(
             f["source_url"], "https://developers.openai.com/api/docs/deprecations",
@@ -676,8 +677,67 @@ fn bare_gpt_5_and_o3_are_listed_for_11_december() {
         text.contains("3 calls use models OpenAI shuts down on 11 Dec 2026 (44 days)"),
         "{text}"
     );
-    assert!(text.contains("gpt-5 → gpt-5.6-sol"), "{text}");
-    assert!(text.contains("o3 → gpt-5.6-sol"), "{text}");
+    assert!(text.contains("gpt-5 → gpt-6.1-sol"), "{text}");
+    assert!(text.contains("o3 → gpt-6.1-sol"), "{text}");
+    assert!(!text.contains("gpt-5.6-sol"), "{text}");
+}
+
+/// The 29 Nov 2026 page reading: Claude Opus 4.5 and its dateless ID retire
+/// on 22 Jan 2027, the Sonnet 4.5 alias is named by the page, and Google
+/// routes gemini-2.5-pro and gemini-2.5-flash on 1 Dec 2026.
+const PAGES_29_NOV: &str = r#"from anthropic import Anthropic
+from google import genai
+
+claude = Anthropic()
+gemini = genai.Client(api_key="test")
+
+
+def opus(q):
+    return claude.messages.create(model="claude-opus-4-5-20251101", max_tokens=200, messages=[])
+
+
+def opus_alias(q):
+    return claude.messages.create(model="claude-opus-4-5", max_tokens=200, messages=[])
+
+
+def sonnet_alias(q):
+    return claude.messages.create(model="claude-sonnet-4-5", max_tokens=200, messages=[])
+
+
+def pro(q):
+    return gemini.models.generate_content(model="gemini-2.5-pro", contents=q)
+
+
+def flash(q):
+    return gemini.models.generate_content(model="gemini-2.5-flash", contents=q)
+"#;
+
+#[test]
+fn the_report_follows_the_29_november_page_reading() {
+    let dir = project(PAGES_29_NOV);
+    let output = arbor(
+        dir.path(),
+        &["retirements", ".", "--json", "--today", "2026-11-29"],
+    );
+    let report = json(&output);
+    for model in ["claude-opus-4-5-20251101", "claude-opus-4-5"] {
+        let f = finding(&report, model);
+        assert_eq!(f["status"], "retiring", "{model}");
+        assert_eq!(f["date"], "2027-01-22", "{model}");
+        assert_eq!(f["replacement"], "claude-opus-5-5", "{model}");
+    }
+    let sonnet = finding(&report, "claude-sonnet-4-5");
+    assert_eq!(sonnet["status"], "retiring");
+    assert_eq!(sonnet["date"], "2026-11-30");
+    assert_eq!(sonnet["replacement"], "claude-sonnet-5-5");
+    for (model, target) in [
+        ("gemini-2.5-pro", "gemini-3.8-flash"),
+        ("gemini-2.5-flash", "gemini-3.5-flash-lite"),
+    ] {
+        let f = finding(&report, model);
+        assert_eq!(f["status"], "auto_routed", "{model}");
+        assert_eq!(f["replacement"], target, "{model}");
+    }
 }
 
 #[test]
@@ -845,7 +905,7 @@ fn human_report_reads_plainly_and_offers_a_review_once() {
     assert!(text.contains("confirm the deployed value"));
     assert!(text.contains("Add --include-routed to list them."));
     assert!(text.contains(
-        "Retirement data from the providers' deprecation pages: OpenAI, Anthropic, Google and Google Cloud as of 28 Oct 2026."
+        "Retirement data from the providers' deprecation pages: OpenAI, Anthropic, Google and Google Cloud as of 29 Nov 2026."
     ));
     assert!(text.contains("Days are counted in UTC."));
     assert!(text.contains("Runs locally: no code leaves this machine."));

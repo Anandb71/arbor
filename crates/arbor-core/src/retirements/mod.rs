@@ -846,14 +846,15 @@ mod data_tests {
             assert_eq!(entry.replacement.as_deref(), Some("gpt-6-luna"));
         }
         // OpenAI's deprecations page lists these bare IDs in its own 11 Dec
-        // rows (read 28 Oct 2026), so they cite the page, not the models API.
+        // rows, so they cite the page, not the models API. On 29 Nov 2026 the
+        // rows name the GPT-6 models (GPT-5.6 when read on 28 Oct).
         for (alias, replacement) in [
-            ("gpt-5", "gpt-5.6-sol"),
-            ("gpt-5-mini", "gpt-5.6-terra"),
-            ("gpt-5-nano", "gpt-5.6-luna"),
-            ("gpt-5-pro", "gpt-5.6-sol"),
-            ("o3", "gpt-5.6-sol"),
-            ("o3-pro", "gpt-5.6-sol"),
+            ("gpt-5", "gpt-6.1-sol"),
+            ("gpt-5-mini", "gpt-6.1-terra"),
+            ("gpt-5-nano", "gpt-6-luna"),
+            ("gpt-5-pro", "gpt-6.1-sol"),
+            ("o3", "gpt-6.1-sol"),
+            ("o3-pro", "gpt-6.1-sol"),
         ] {
             let entry = r.entry(Table::Openai, alias).expect(alias);
             assert_eq!(entry.status, EntryStatus::Retiring, "{alias}");
@@ -896,19 +897,20 @@ mod data_tests {
         // Between 23 and 26 Oct 2026 OpenAI's deprecations page started listing
         // bare IDs and dated snapshots together in its rows, which added these
         // 15 IDs (7 bare, 8 snapshots). Each value is its row's date and
-        // replacement cell as read on 28 Oct 2026. No recipe has argument rules
-        // for them, so they are report-only with no rule set.
-        const PRO: Option<&str> = Some("gpt-5.6-sol (reasoning.mode: pro)");
-        const IMAGE: Option<&str> = Some("gpt-image-2.5-sunburst or gpt-image-2.5-flare");
+        // replacement cell as read on 29 Nov 2026 (the 11 Dec and 1 Dec cells
+        // changed since 28 Oct). No recipe has argument rules for them, so they
+        // are report-only with no rule set.
+        const PRO: Option<&str> = Some("gpt-6.1-sol (reasoning.mode: pro) in the Responses API");
+        const IMAGE: Option<&str> = Some("gpt-image-2.6-sunburst or gpt-image-2.6-flare");
         const TRANSCRIBE: Option<&str> = Some("gpt-live-transcribe or gpt-transcribe");
         let r = data();
         for (model, date, replacement, text) in [
-            ("gpt-5", "2026-12-11", Some("gpt-5.6-sol"), None),
-            ("gpt-5-mini", "2026-12-11", Some("gpt-5.6-terra"), None),
-            ("gpt-5-nano", "2026-12-11", Some("gpt-5.6-luna"), None),
-            ("gpt-5-pro", "2026-12-11", Some("gpt-5.6-sol"), PRO),
-            ("o3", "2026-12-11", Some("gpt-5.6-sol"), None),
-            ("o3-pro", "2026-12-11", Some("gpt-5.6-sol"), PRO),
+            ("gpt-5", "2026-12-11", Some("gpt-6.1-sol"), None),
+            ("gpt-5-mini", "2026-12-11", Some("gpt-6.1-terra"), None),
+            ("gpt-5-nano", "2026-12-11", Some("gpt-6-luna"), None),
+            ("gpt-5-pro", "2026-12-11", Some("gpt-6.1-sol"), PRO),
+            ("o3", "2026-12-11", Some("gpt-6.1-sol"), None),
+            ("o3-pro", "2026-12-11", Some("gpt-6.1-sol"), PRO),
             ("gpt-image-1.5-2025-12-16", "2026-12-01", None, IMAGE),
             (
                 "gpt-4o-mini-tts",
