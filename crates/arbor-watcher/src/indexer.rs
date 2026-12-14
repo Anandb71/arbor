@@ -3,7 +3,7 @@
 //! Walks directories to find and parse source files, building
 //! the initial code graph.
 
-use arbor_core::{parse_file, CodeNode};
+use arbor_core::{parse_file, CodeNode, ParseError};
 use arbor_graph::{ArborGraph, GraphBuilder, GraphStore};
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
 use ignore::WalkBuilder;
@@ -258,7 +258,7 @@ pub fn index_directory(root: &Path, options: IndexOptions) -> Result<IndexResult
             }
 
             debug!("Parsing: {}", path.display());
-            match parse_file(path) {
+            match parse_file_for_index(path) {
                 Ok(nodes) => {
                     if let Some(store) = store_ref {
                         if let Err(e) = store.update_file(&path_str, &nodes, current_mtime) {
@@ -325,10 +325,13 @@ pub fn index_directory(root: &Path, options: IndexOptions) -> Result<IndexResult
     })
 }
 
-/// Parses a single file and returns its nodes.
-#[allow(dead_code)]
-pub fn parse_single_file(path: &Path) -> Result<Vec<CodeNode>, arbor_core::ParseError> {
-    parse_file(path)
+/// Parses a file for indexing. Empty files contribute no nodes, so truncating
+/// a file can replace its previously cached symbols with an empty list.
+pub fn parse_file_for_index(path: &Path) -> Result<Vec<CodeNode>, ParseError> {
+    match parse_file(path) {
+        Err(ParseError::EmptyFile(_)) => Ok(Vec::new()),
+        result => result,
+    }
 }
 
 /// Returns true if any supported source file under `root` is newer than `cache_mtime`.
@@ -404,6 +407,56 @@ mod tests {
         let result = index_directory(dir.path(), IndexOptions::default()).unwrap();
         assert_eq!(result.files_indexed, 0);
         assert_eq!(result.nodes_extracted, 0);
+    }
+
+    #[test]
+    fn test_index_empty_source_is_successful_and_invalid_source_is_an_error() {
+        let dir = tempdir().unwrap();
+        fs::write(dir.path().join("empty.py"), "").unwrap();
+        fs::write(dir.path().join("__init__.py"), "").unwrap();
+        fs::write(dir.path().join("good.py"), "def present():\n    pass\n").unwrap();
+        let invalid = dir.path().join("bad.py");
+        fs::write(&invalid, [0xff]).unwrap();
+
+        let result = index_directory(dir.path(), IndexOptions::default()).unwrap();
+
+        assert_eq!(result.errors.len(), 1, "{:?}", result.errors);
+        assert_eq!(Path::new(&result.errors[0].0), invalid);
+        assert!(result.errors[0].1.contains("UTF-8"));
+        assert_eq!(result.files_indexed, 3);
+        assert_eq!(result.nodes_extracted, 1);
+        assert!(result.graph.nodes().any(|node| node.name == "present"));
+    }
+
+    #[test]
+    fn test_index_empty_source_replaces_cached_symbols() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("module.py");
+        fs::write(&file, "def previous():\n    pass\n").unwrap();
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&file)
+            .unwrap()
+            .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(60))
+            .unwrap();
+        let options = IndexOptions {
+            cache_path: Some(dir.path().join(".arbor/cache")),
+            ..IndexOptions::default()
+        };
+        let initial = index_directory(dir.path(), options.clone()).unwrap();
+        assert!(initial.graph.nodes().any(|node| node.name == "previous"));
+
+        fs::write(&file, "").unwrap();
+        let refreshed = index_directory(dir.path(), options.clone()).unwrap();
+        assert!(refreshed.errors.is_empty(), "{:?}", refreshed.errors);
+        assert_eq!(refreshed.files_indexed, 1);
+        assert_eq!(refreshed.graph.nodes().count(), 0);
+
+        let cached = index_directory(dir.path(), options).unwrap();
+        assert!(cached.errors.is_empty(), "{:?}", cached.errors);
+        assert_eq!(cached.files_indexed, 0);
+        assert_eq!(cached.cache_hits, 1);
+        assert_eq!(cached.graph.nodes().count(), 0);
     }
 
     #[test]

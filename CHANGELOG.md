@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Empty source files (#200):** full and changed-only indexing process zero-byte files without a parse error. Truncating a file removes its previously indexed symbols.
+
 ## [3.1.1] - 2026-10-30
 
 A fix release: retirement data read again on 28 October 2026, `npx` on npm 12, and the home folder no longer taken as the project. See [docs/RELEASE_NOTES_v3.1.1.md](docs/RELEASE_NOTES_v3.1.1.md).

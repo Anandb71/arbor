@@ -258,6 +258,8 @@ arbor diff --base origin/main       # impact of this branch, as its PR shows it
 claude mcp add --transport stdio --scope project arbor -- arbor bridge
 ```
 
+See [indexing and cache behavior](docs/QUICKSTART.md#index) for details on refreshing the graph.
+
 **After every turn:** `arbor hook claude` makes Claude Code show a receipt of what it changed, what it touched that you didn't ask for, and what to test. [Receipts →](docs/RECEIPTS.md)
 
 **Agent workflow:** call `get_map` first → `search_symbols` / `get_file_graph` to locate code → `Read` only the target file. [Full MCP guide →](docs/MCP_INTEGRATION.md)

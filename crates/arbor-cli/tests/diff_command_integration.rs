@@ -61,6 +61,69 @@ fn init_repo() -> tempfile::TempDir {
 }
 
 #[test]
+fn changed_only_index_treats_truncated_file_as_empty() {
+    let temp = init_repo();
+    let repo = temp.path();
+    let truncated = repo.join("src/truncated.py");
+    fs::write(&truncated, "def removed_symbol():\n    pass\n").expect("write source");
+    fs::write(
+        repo.join("src/retained.py"),
+        "def retained_symbol():\n    pass\n",
+    )
+    .expect("write unchanged source");
+    run_git(repo, &["add", "src"]);
+    run_git(repo, &["commit", "-m", "initial"]);
+
+    let saved_symbols = || {
+        let snapshot: Value =
+            serde_json::from_slice(&fs::read(repo.join(".arbor/graph.json")).expect("read graph"))
+                .expect("decode graph");
+        let mut names: Vec<_> = snapshot["graph"]["nodes"]
+            .as_array()
+            .expect("graph nodes")
+            .iter()
+            .map(|node| node["name"].as_str().expect("node name").to_owned())
+            .collect();
+        names.sort_unstable();
+        names
+    };
+
+    let initial = run_arbor(repo, &["index", "."]);
+    assert!(
+        initial.status.success(),
+        "initial index failed: {}",
+        String::from_utf8_lossy(&initial.stderr)
+    );
+    assert_eq!(saved_symbols(), ["removed_symbol", "retained_symbol"]);
+
+    fs::write(&truncated, "").expect("truncate tracked source");
+    let incremental = run_arbor(repo, &["index", "--changed-only", "."]);
+    let stdout = String::from_utf8_lossy(&incremental.stdout);
+    assert!(
+        incremental.status.success(),
+        "changed-only index failed: {}",
+        String::from_utf8_lossy(&incremental.stderr)
+    );
+    assert!(
+        stdout.contains("1 changed files parsed, 0 parse errors"),
+        "expected the truncated file to be indexed without a parse error: {stdout}"
+    );
+    assert_eq!(saved_symbols(), ["retained_symbol"]);
+
+    let query = run_arbor(repo, &["query", "retained_symbol", "."]);
+    let stdout = String::from_utf8_lossy(&query.stdout);
+    assert!(
+        query.status.success(),
+        "query failed: {}",
+        String::from_utf8_lossy(&query.stderr)
+    );
+    assert!(
+        stdout.contains("Found 1 match") && stdout.contains("retained_symbol"),
+        "expected the unchanged symbol to remain searchable: {stdout}"
+    );
+}
+
+#[test]
 fn diff_reports_renamed_path_not_old_path() {
     let temp = init_repo();
     let repo = temp.path();
