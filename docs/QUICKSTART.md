@@ -48,6 +48,8 @@ arbor index
 
 Parses your codebase and builds a relationship graph. Subsequent runs use caching for faster updates.
 
+Zero-byte source files contribute no symbols. If a previously indexed file becomes empty, its symbols are removed on the next index. Unreadable files and invalid UTF-8 still count as errors.
+
 ```bash
 # Fast refresh during active refactors
 arbor index --changed-only

@@ -1,9 +1,8 @@
 //! CLI command implementations.
 
-use arbor_core::parse_file;
 use arbor_graph::{compute_centrality, ensure_centrality, top_hotspots, HeuristicsMatcher};
 use arbor_server::{ArborServer, ServerConfig};
-use arbor_watcher::{index_directory, IndexOptions};
+use arbor_watcher::{index_directory, parse_file_for_index, IndexOptions};
 use colored::Colorize;
 use indicatif::{ProgressBar, ProgressStyle};
 use std::fs;
@@ -1995,7 +1994,7 @@ fn index_changed_only(path: &Path, output: Option<&Path>, follow_symlinks: bool)
             continue;
         }
 
-        match parse_file(&abs) {
+        match parse_file_for_index(&abs) {
             Ok(nodes) => {
                 parsed_files += 1;
                 parsed_nodes.extend(nodes);
